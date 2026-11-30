@@ -14,8 +14,8 @@ export const SANTA_WIDTH = 28;
 export const SANTA_HEIGHT = 40;
 export const BLOCK_HEIGHT = 16;
 /** How fast the wine rises at the start and at the end of the round, in pixels per second. */
-export const WINE_START_SPEED = 12;
-export const WINE_END_SPEED = 60;
+export const WINE_START_SPEED = 30;
+export const WINE_END_SPEED = 90;
 /** Where the wine starts, below the floor Santa stands on. */
 export const WINE_START = -60;
 /** Pixels of climbing per metre of score. */

@@ -48,6 +48,13 @@ describe('mulled wine flood', () => {
     }
   });
 
+  it('catches a Santa who stands still within a few seconds', () => {
+    const state = createState(seeded(10));
+    for (let i = 0; i < 3 * 60 && state.phase === 'climbing'; i++) step(state, 1 / 60, idle);
+    expect(state.outcome).toBe('drowned');
+    expect(state.time).toBeLessThan(3);
+  });
+
   it('lays blocks further apart as the round goes on', () => {
     const early = spacing(0);
     const late = spacing(ROUND_TIME);
