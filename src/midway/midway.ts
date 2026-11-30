@@ -13,6 +13,8 @@ import {
   drawField,
   drawGroundLayer,
   drawProp,
+  drawSnowball,
+  drawSplat,
   drawWalker,
   groundBounds,
   HORIZON,
@@ -26,6 +28,14 @@ import {
   type Floater,
   type GroundLayer,
 } from './render';
+import {
+  aheadOf,
+  createFight,
+  nearestTarget,
+  playerThrow,
+  snowballAt,
+  updateFight,
+} from './snowballs';
 import {
   boothInReach,
   createVisitors,
@@ -70,6 +80,7 @@ const MOVE_KEYS: Record<string, [number, number]> = {
   KeyD: [1, 0],
 };
 const PLAY_KEYS = new Set(['KeyE', 'Enter', 'Space']);
+const THROW_KEY = 'KeyF';
 const DEVCON_URL =
   'https://tessl.io/devcon?utm_source=carnival&utm_medium=midway-billboard&utm_campaign=tessl-carnival';
 const MIN_QUALITY = 0.5;
@@ -101,6 +112,7 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
   ];
   const strolls = strollTiles(map);
   const visitors = createVisitors(map, 9, Math.random);
+  const fight = createFight();
   const clouds: Cloud[] = Array.from({ length: 9 }, (_, i) => ({
     x: i / 9 + Math.random() * 0.08,
     y: Math.random(),
@@ -164,6 +176,9 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
       player.path = [];
       destination = undefined;
       event.preventDefault();
+    } else if (event.code === THROW_KEY && !isControl(event.target)) {
+      event.preventDefault();
+      playerThrow(fight, player, nearestTarget(player, visitors) ?? aheadOf(player));
     } else if (PLAY_KEYS.has(event.code) && !isControl(event.target) && inReach?.gameId) {
       event.preventDefault();
       play(inReach);
@@ -171,6 +186,11 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
   };
   const onKeyUp = (event: KeyboardEvent) => keys.delete(event.code);
   const onBlur = () => keys.clear();
+
+  const walkerBox = (w: Point): Box => {
+    const p = toScreen(w.x, w.y);
+    return { left: p.x - 10, right: p.x + 10, top: p.y - 40, bottom: p.y + 4 };
+  };
 
   const toWorld = (event: PointerEvent): Point => {
     const box = canvas.getBoundingClientRect();
@@ -194,6 +214,14 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
       return point.x >= b.left && point.x <= b.right && point.y >= b.top && point.y <= b.bottom;
     });
 
+  const visitorAt = (point: Point) =>
+    visitors
+      .filter((v) => {
+        const b = walkerBox(v);
+        return point.x >= b.left && point.x <= b.right && point.y >= b.top && point.y <= b.bottom;
+      })
+      .sort((a, b) => b.x + b.y - (a.x + a.y))[0];
+
   const walkToBooth = (booth: BoothSlot) => {
     player.path = pathToBooth(map, player, booth) ?? [];
     destination = player.path.at(-1);
@@ -201,6 +229,11 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
 
   const onPointerDown = (event: PointerEvent) => {
     const point = toWorld(event);
+    const visitor = visitorAt(point);
+    if (visitor) {
+      playerThrow(fight, player, visitor);
+      return;
+    }
     const booth = boothAt(point);
     if (!booth && billboardAt(point)) {
       window.open(DEVCON_URL, '_blank', 'noopener');
@@ -219,7 +252,11 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
   };
   const onPointerMove = (event: PointerEvent) => {
     const point = toWorld(event);
-    canvas.style.cursor = boothAt(point) || billboardAt(point) ? 'pointer' : 'default';
+    canvas.style.cursor = visitorAt(point)
+      ? 'crosshair'
+      : boothAt(point) || billboardAt(point)
+        ? 'pointer'
+        : 'default';
   };
 
   window.addEventListener('keydown', onKeyDown);
@@ -350,11 +387,6 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
       box.left < visible.right &&
       box.bottom > visible.top &&
       box.top < visible.bottom;
-    const walkerBox = (w: Point): Box => {
-      const p = toScreen(w.x, w.y);
-      return { left: p.x - 10, right: p.x + 10, top: p.y - 40, bottom: p.y + 4 };
-    };
-
     type Drawable = { depth: number; box: Box; draw: () => void };
     const drawables: Drawable[] = [
       ...visitors.map((v) => ({
@@ -367,6 +399,19 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
         box: walkerBox(player),
         draw: () => drawWalker(ctx, player, PLAYER_LOOK, true, t),
       },
+      ...fight.balls.map((ball) => {
+        const where = snowballAt(ball);
+        return {
+          depth: where.x + where.y,
+          box: { ...walkerBox(where), top: toScreen(where.x, where.y).y - 80 },
+          draw: () => drawSnowball(ctx, ball),
+        };
+      }),
+      ...fight.splats.map((splat) => ({
+        depth: splat.x + splat.y + 0.1,
+        box: walkerBox(splat),
+        draw: () => drawSplat(ctx, splat),
+      })),
     ];
     for (const item of scenery) {
       if (!onScreen(item.box)) continue;
@@ -433,7 +478,11 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
     else if (player.path.length > 0) followPath(player, dt);
     else player.walking = false;
 
-    for (const visitor of visitors) updateVisitor(map, visitor, dt, Math.random, strolls);
+    for (const visitor of visitors) {
+      // A visitor who was hit stands still until they've thrown back.
+      if (!fight.comebacks.has(visitor)) updateVisitor(map, visitor, dt, Math.random, strolls);
+    }
+    updateFight(map, fight, player, visitors, dt);
 
     const reach = boothInReach(map, player);
     if (reach !== inReach) {

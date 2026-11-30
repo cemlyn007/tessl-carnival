@@ -19,10 +19,10 @@ function renderMidway() {
   document.body.dataset.view = 'midway';
   app.innerHTML = `
     <section class="midway">
-      <canvas class="midway-map" aria-label="The carnival midway. Walk up to a booth to play its game."></canvas>
+      <canvas class="midway-map" aria-label="The carnival midway. Walk up to a booth to play its game, or throw snowballs at the visitors."></canvas>
       <p class="midway-help">
         <kbd>WASD</kbd> or <kbd>arrows</kbd> to walk, or click where you want to go.
-        <kbd>E</kbd> to play.
+        <kbd>E</kbd> to play. <kbd>F</kbd> or click someone to throw a snowball.
       </p>
       <p class="midway-credit">
         Built with
