@@ -280,6 +280,11 @@ export function createWalker(at: Point): Walker {
   return { x: at.x, y: at.y, path: [], facing: 'front', flipped: false, walking: false, stride: 0 };
 }
 
+/** Turns a walker towards a point, without moving it. */
+export function faceToward(walker: Walker, point: Point) {
+  face(walker, point.x - walker.x, point.y - walker.y);
+}
+
 function face(walker: Walker, dx: number, dy: number) {
   // Screen direction of a tile step: x is (dx - dy), y is (dx + dy).
   const sx = dx - dy;

@@ -1,6 +1,7 @@
 import { canvasFont, theme } from '../carnival';
 import bannerUrl from './aidevcon-banner.png';
 import { palette } from './palette';
+import { progress, snowballAt, SPLAT_LIFE, type Snowball, type Splat } from './snowballs';
 import {
   CART_KINDS,
   toScreen,
@@ -1789,6 +1790,44 @@ export function drawFloaters(ctx: Ctx, floaters: readonly Floater[]) {
     ctx.stroke();
     oval(ctx, f.x + sway, f.y, 5, 6.5, f.color);
     oval(ctx, f.x + sway - 1.8, f.y - 2.5, 1.4, 2, 'rgba(255,255,255,0.6)');
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ── Snowballs ─────────────────────────────────────────────────────────────
+
+/** Height of a thrower's hand, and of a target's chest, in pixels. */
+const HAND_HEIGHT = 22;
+const CHEST_HEIGHT = 16;
+
+/** A snowball in flight, arcing over its shadow on the ground. */
+export function drawSnowball(ctx: Ctx, ball: Snowball) {
+  const ground = snowballAt(ball);
+  const s = progress(ball);
+  const arc = 4 * (6 + ball.flight * 30) * s * (1 - s);
+  const [x, y] = at(ground.x, ground.y);
+  oval(ctx, x, y, 3, 1.5, palette.shadow);
+  const z = lerp(HAND_HEIGHT, CHEST_HEIGHT, s) + arc;
+  oval(ctx, x, y - z, 2.6, 2.6, palette.snow);
+  oval(ctx, x + 0.8, y - z + 0.8, 1.4, 1.4, palette.grassDark);
+}
+
+/** Snow bursting where a snowball hit. */
+export function drawSplat(ctx: Ctx, splat: Splat) {
+  const [x, y] = at(splat.x, splat.y);
+  const s = splat.age / SPLAT_LIFE;
+  ctx.globalAlpha = 1 - s;
+  for (let i = 0; i < 6; i++) {
+    const angle = (i / 6) * Math.PI * 2;
+    const r = 3 + s * 7;
+    oval(
+      ctx,
+      x + Math.cos(angle) * r,
+      y - CHEST_HEIGHT + Math.sin(angle) * r * 0.7,
+      1.8,
+      1.8,
+      palette.snow,
+    );
   }
   ctx.globalAlpha = 1;
 }
