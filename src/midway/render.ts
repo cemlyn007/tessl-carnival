@@ -296,7 +296,7 @@ export function drawGroundLayer(map: MidwayMap, wanted: number): GroundLayer {
   for (const path of map.paths) poly(ctx, rectPoints(path, 3), palette.grassEdge);
   for (const path of map.paths) poly(ctx, rectPoints(path), palette.path);
 
-  // Tufts of grass.
+  // Little drifts in the snow.
   ctx.strokeStyle = palette.grassDark;
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -333,9 +333,41 @@ function tree(ctx: Ctx, x: number, y: number) {
     ],
     palette.woodDark,
   );
-  oval(ctx, px, py - 20, 11, 11, palette.hedgeDark);
-  oval(ctx, px - 2, py - 22, 9, 9, palette.hedge);
-  oval(ctx, px - 4, py - 25, 4, 4, palette.hedgeLight);
+  // An evergreen, tier on tier, with snow on the tip of each.
+  for (const [w, low, high] of [
+    [13, 10, 32],
+    [10, 20, 40],
+    [7, 29, 48],
+  ]) {
+    const cap = high - (high - low) * 0.35;
+    poly(
+      ctx,
+      [
+        [px - w, py - low],
+        [px + w, py - low],
+        [px, py - high],
+      ],
+      palette.hedgeDark,
+    );
+    poly(
+      ctx,
+      [
+        [px - w, py - low],
+        [px, py - low],
+        [px, py - high],
+      ],
+      palette.hedge,
+    );
+    poly(
+      ctx,
+      [
+        [px - w * 0.35, py - cap],
+        [px + w * 0.35, py - cap],
+        [px, py - high],
+      ],
+      palette.hedgeLight,
+    );
+  }
 }
 
 function hedge(ctx: Ctx, area: Rect) {
@@ -1706,6 +1738,35 @@ export function drawCloud(ctx: Ctx, x: number, y: number, size: number) {
   ctx.beginPath();
   ctx.roundRect(x - 30 * size, y, 60 * size, 4 * size, 2 * size);
   ctx.fill();
+}
+
+export interface Flake {
+  /** Where it starts across and down the screen, from 0 to 1. */
+  x: number;
+  y: number;
+  size: number;
+  speed: number;
+}
+
+/** Snow falling over the whole view, drawn in screen pixels. */
+export function drawSnow(
+  ctx: Ctx,
+  flakes: readonly Flake[],
+  width: number,
+  height: number,
+  t: number,
+) {
+  ctx.fillStyle = palette.snow;
+  ctx.globalAlpha = 0.85;
+  ctx.beginPath();
+  for (const f of flakes) {
+    const y = (((f.y * height + t * f.speed) % height) + height) % height;
+    const x = f.x * width + Math.sin(t * 0.8 + f.y * 20) * 12;
+    ctx.moveTo(x + f.size, y);
+    ctx.arc(x, y, f.size, 0, Math.PI * 2);
+  }
+  ctx.fill();
+  ctx.globalAlpha = 1;
 }
 
 export interface Floater {

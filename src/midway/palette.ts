@@ -3,27 +3,29 @@ import { theme } from '../carnival';
 const { colors } = theme;
 
 /**
- * The midway map's daytime palette. Tent reds, creams and golds come from the
- * carnival theme; the sky, grass, paths and other scenery shades only the map
- * uses live here.
+ * The midway map's winter wonderland palette, after Hyde Park's Winter
+ * Wonderland: a dusk sky, snow on the ground, trodden paths and evergreens.
+ * Tent reds, creams and golds come from the carnival theme; the sky, snow,
+ * paths and other scenery shades only the map uses live here.
  */
 export const palette = {
-  sky: '#38b4e6',
-  skyHigh: '#1f9bd6',
-  cloud: '#bfeafc',
-  cloudShade: '#94d8f4',
-  haze: '#5fc3b8',
+  sky: '#4a5f9c',
+  skyHigh: '#151d48',
+  cloud: '#6b7bb0',
+  cloudShade: '#56659a',
+  haze: '#c9d6ea',
 
-  grass: '#a5c43a',
-  grassDark: '#8aab2a',
-  grassEdge: '#7a9a22',
-  grassLight: '#b6d24c',
-  path: '#f3e28e',
-  pathShade: '#e2cd70',
-  hedge: '#6f9a2c',
-  hedgeDark: '#5a8122',
-  hedgeLight: '#86b236',
-  shadow: 'rgba(60, 90, 10, 0.28)',
+  grass: '#e6edf6',
+  grassDark: '#c3d0e3',
+  grassEdge: '#aebdd6',
+  grassLight: '#f4f7fc',
+  path: '#cdbfa6',
+  pathShade: '#b3a68d',
+  hedge: '#2f6b4f',
+  hedgeDark: '#22513b',
+  hedgeLight: '#eaf1f8',
+  shadow: 'rgba(40, 60, 110, 0.25)',
+  snow: '#ffffff',
 
   red: colors.stripeA,
   redShade: '#b8283a',
